@@ -134,6 +134,8 @@
     if (spawnTimer <= 0) {
       const colorIndex = Math.floor(Math.random() * palette.length);
       const isChameleon = wave >= 2 && Math.random() < 0.18;
+      const isShielded = wave >= 4 && Math.random() < 0.15;
+      const isSplitter = wave >= 6 && Math.random() < 0.1;
       const alternateColor = (colorIndex + 1 + Math.floor(Math.random() * (palette.length - 1))) % palette.length;
       targets.push({
         id: targetId++,
@@ -142,7 +144,9 @@
         radius: 19,
         speed: 72,
         colorIndex,
-        type: isChameleon ? "chameleon" : "normal",
+        type: isSplitter ? "splitter" : isShielded ? "shielded" : isChameleon ? "chameleon" : "normal",
+        shieldColor: (colorIndex + 1) % palette.length,
+        shieldActive: isShielded,
         alternateColor,
         changeTimer: 2.5,
         flash: 0,
@@ -191,7 +195,18 @@
           projectiles.splice(pi, 1);
           projectilePool.push(projectile);
           consumed = true;
-          if (projectile.colorIndex === target.colorIndex) {
+          if (target.type === "splitter") {
+            for (const nearby of targets) {
+              if (nearby !== target && Math.hypot(nearby.x - target.x, nearby.y - target.y) <= 120) {
+                nearby.colorIndex = projectile.colorIndex;
+                nearby.flash = 0.2;
+              }
+            }
+            targets.splice(ti, 1);
+          } else if (target.shieldActive && projectile.colorIndex === target.shieldColor) {
+            target.shieldActive = false;
+            target.flash = 0.2;
+          } else if (!target.shieldActive && projectile.colorIndex === target.colorIndex) {
             targets.splice(ti, 1);
             score += 100 * combo;
             combo++;
@@ -218,6 +233,20 @@
       ctx.strokeStyle = palette[target.colorIndex].color;
       ctx.lineWidth = 3;
       ctx.stroke();
+      if (target.shieldActive) {
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.radius + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = palette[target.shieldColor].color;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      if (target.type === "splitter") {
+        ctx.fillStyle = "#b9bdc7";
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("✦", target.x, target.y + 5);
+        continue;
+      }
       if (target.type === "chameleon") {
         ctx.beginPath();
         ctx.arc(target.x, target.y, target.radius + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * target.changeTimer / 2.5);
