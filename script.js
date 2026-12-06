@@ -22,6 +22,8 @@
   let fireTimer = 0;
   let spawnTimer = 1.5;
   let targetId = 0;
+  let score = 0;
+  let combo = 1;
   const fireCooldown = 0.18;
   let previousTime = 0;
   let accumulator = 0;
@@ -131,6 +133,23 @@
       }
     }
     for (const target of targets) target.y += target.speed * dt;
+    for (let pi = projectiles.length - 1; pi >= 0; pi--) {
+      const projectile = projectiles[pi];
+      let consumed = false;
+      for (let ti = targets.length - 1; ti >= 0; ti--) {
+        const target = targets[ti];
+        if (circlesOverlap(projectile, target) && projectile.colorIndex === target.colorIndex) {
+          targets.splice(ti, 1);
+          projectiles.splice(pi, 1);
+          projectilePool.push(projectile);
+          score += 100 * combo;
+          combo++;
+          consumed = true;
+          break;
+        }
+      }
+      if (consumed) continue;
+    }
   }
 
   function drawTargets() {
