@@ -24,6 +24,7 @@
   let targetId = 0;
   let score = 0;
   let combo = 1;
+  let lives = 5;
   const fireCooldown = 0.18;
   let previousTime = 0;
   let accumulator = 0;
@@ -134,10 +135,17 @@
         projectilePool.push(projectile);
       }
     }
-    for (const target of targets) {
+    for (let ti = targets.length - 1; ti >= 0; ti--) {
+      const target = targets[ti];
       target.y += target.speed * dt;
       target.flash = Math.max(0, target.flash - dt);
       target.mismatchLock = Math.max(0, target.mismatchLock - dt);
+      if (target.y >= 500) {
+        targets.splice(ti, 1);
+        lives--;
+        combo = 1;
+        if (lives <= 0) state = gameState.GAMEOVER;
+      }
     }
     for (let pi = projectiles.length - 1; pi >= 0; pi--) {
       const projectile = projectiles[pi];
