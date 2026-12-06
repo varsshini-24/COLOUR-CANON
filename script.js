@@ -15,7 +15,7 @@
   ];
   let state = gameState.MENU;
   const pointer = { x: WIDTH / 2, y: 100 };
-  const cannon = { x: 400, y: 540, angle: -Math.PI / 2 };
+  const cannon = { x: 400, y: 540, angle: -Math.PI / 2, currentColor: 0, nextColor: 1 };
   let previousTime = 0;
   let accumulator = 0;
   const fixedStep = 1 / 60;
@@ -49,6 +49,28 @@
   }
 
   canvas.addEventListener("pointermove", pointerPosition);
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.button === 2) swapColor();
+  });
+
+  function swapColor(index) {
+    if (Number.isInteger(index) && index >= 0 && index < palette.length) {
+      cannon.currentColor = index;
+      cannon.nextColor = (index + 1 + Math.floor(Math.random() * (palette.length - 1))) % palette.length;
+    } else {
+      [cannon.currentColor, cannon.nextColor] = [cannon.nextColor, cannon.currentColor];
+    }
+  }
+
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "Space") {
+      event.preventDefault();
+      swapColor();
+    } else if (/^[1-4]$/.test(event.key)) {
+      swapColor(Number(event.key) - 1);
+    }
+  });
 
   function update(dt) {
     if (state !== gameState.PLAYING) return;
@@ -86,6 +108,14 @@
     ctx.arc(cannon.x, cannon.y, 26, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    drawShape(palette[cannon.currentColor].shape, cannon.x, cannon.y, 12, palette[cannon.currentColor].color);
+    ctx.beginPath();
+    ctx.arc(cannon.x - 24, cannon.y + 22, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#1c2030";
+    ctx.fill();
+    ctx.strokeStyle = palette[cannon.nextColor].color;
+    ctx.stroke();
+    drawShape(palette[cannon.nextColor].shape, cannon.x - 24, cannon.y + 22, 4, palette[cannon.nextColor].color);
   }
 
   function render() {
