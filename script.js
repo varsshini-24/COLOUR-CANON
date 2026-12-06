@@ -46,6 +46,28 @@
     return Math.hypot(a.x - b.x, a.y - b.y) <= a.radius + b.radius;
   }
 
+  function resetGame() {
+    projectiles.length = 0;
+    projectilePool.length = 0;
+    targets.length = 0;
+    floatingTexts.length = 0;
+    score = 0;
+    combo = 1;
+    comboStreak = 0;
+    maxCombo = 1;
+    lives = 5;
+    overdrive = 0;
+    shockwaveTimer = 0;
+    wave = 1;
+    waveKills = 0;
+    waveBannerTimer = 0;
+    spawnTimer = 1.5;
+    fireTimer = 0;
+    cannon.currentColor = 0;
+    cannon.nextColor = 1;
+    state = gameState.PLAYING;
+  }
+
   function recordTargetDestroyed() {
     waveKills++;
     if (waveKills >= 15) {
@@ -141,8 +163,17 @@
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", (event) => {
     pointerPosition(event);
+    if (state === gameState.GAMEOVER && event.button === 0 && pointer.x >= 290 && pointer.x <= 510 && pointer.y >= 420 && pointer.y <= 474) {
+      resetGame();
+      return;
+    }
     if (state === gameState.MENU && event.button === 0 && insideStartButton()) {
       state = gameState.PLAYING;
+      return;
+    }
+    if (state === gameState.GAMEOVER && (event.code === "Space" || event.code === "Enter")) {
+      event.preventDefault();
+      resetGame();
       return;
     }
     if (event.button === 2) swapColor();
@@ -489,6 +520,32 @@
     ctx.fillText("PRESS ENTER TO BEGIN", WIDTH / 2, 481);
   }
 
+  function drawGameOver() {
+    ctx.fillStyle = "rgba(7, 9, 15, 0.88)";
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#FF3B5C";
+    ctx.font = "800 40px system-ui, sans-serif";
+    ctx.fillText("CORE BREACHED", WIDTH / 2, 170);
+    ctx.fillStyle = "#f4f6ff";
+    ctx.font = "600 17px system-ui, sans-serif";
+    ctx.fillText(`FINAL SCORE  ${score.toLocaleString()}`, WIDTH / 2, 222);
+    ctx.fillStyle = "#b9c1d8";
+    ctx.font = "500 15px system-ui, sans-serif";
+    ctx.fillText(`BEST SCORE  ${bestScore.toLocaleString()}`, WIDTH / 2, 254);
+    ctx.fillText(`MAX COMBO  x${maxCombo}     WAVE REACHED  ${wave}`, WIDTH / 2, 284);
+    ctx.fillStyle = "#00F0FF";
+    ctx.beginPath();
+    ctx.roundRect(290, 420, 220, 54, 14);
+    ctx.fill();
+    ctx.fillStyle = "#12141D";
+    ctx.font = "800 16px system-ui, sans-serif";
+    ctx.fillText("PLAY AGAIN", WIDTH / 2, 453);
+    ctx.fillStyle = "#b9c1d8";
+    ctx.font = "500 12px system-ui, sans-serif";
+    ctx.fillText("PRESS SPACE OR CLICK", WIDTH / 2, 498);
+  }
+
   function render() {
     if (state === gameState.MENU) {
       drawMenu();
@@ -531,6 +588,7 @@
     }
     ctx.globalAlpha = 1;
     drawHud();
+    if (state === gameState.GAMEOVER) drawGameOver();
     if (shockwaveTimer > 0) {
       ctx.beginPath();
       ctx.arc(400, 400, (0.45 - shockwaveTimer) * 950, 0, Math.PI * 2);
