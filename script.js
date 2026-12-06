@@ -115,7 +115,9 @@
         y: -24,
         radius: 19,
         speed: 72,
-        colorIndex
+        colorIndex,
+        flash: 0,
+        mismatchLock: 0
       });
       spawnTimer = 1.5;
     }
@@ -132,19 +134,30 @@
         projectilePool.push(projectile);
       }
     }
-    for (const target of targets) target.y += target.speed * dt;
+    for (const target of targets) {
+      target.y += target.speed * dt;
+      target.flash = Math.max(0, target.flash - dt);
+      target.mismatchLock = Math.max(0, target.mismatchLock - dt);
+    }
     for (let pi = projectiles.length - 1; pi >= 0; pi--) {
       const projectile = projectiles[pi];
       let consumed = false;
       for (let ti = targets.length - 1; ti >= 0; ti--) {
         const target = targets[ti];
-        if (circlesOverlap(projectile, target) && projectile.colorIndex === target.colorIndex) {
-          targets.splice(ti, 1);
+        if (circlesOverlap(projectile, target) && target.mismatchLock <= 0) {
           projectiles.splice(pi, 1);
           projectilePool.push(projectile);
-          score += 100 * combo;
-          combo++;
           consumed = true;
+          if (projectile.colorIndex === target.colorIndex) {
+            targets.splice(ti, 1);
+            score += 100 * combo;
+            combo++;
+          } else {
+            target.y -= 30;
+            target.flash = 0.18;
+            target.mismatchLock = 0.4;
+            combo = 1;
+          }
           break;
         }
       }
@@ -156,7 +169,7 @@
     for (const target of targets) {
       ctx.beginPath();
       ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#252a39";
+      ctx.fillStyle = target.flash > 0 ? "#ffffff" : "#252a39";
       ctx.fill();
       ctx.strokeStyle = palette[target.colorIndex].color;
       ctx.lineWidth = 3;
