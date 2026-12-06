@@ -16,6 +16,10 @@
   let state = gameState.MENU;
   const pointer = { x: WIDTH / 2, y: 100 };
   const cannon = { x: 400, y: 540, angle: -Math.PI / 2, currentColor: 0, nextColor: 1 };
+  const projectiles = [];
+  const projectilePool = [];
+  let fireTimer = 0;
+  const fireCooldown = 0.18;
   let previousTime = 0;
   let accumulator = 0;
   const fixedStep = 1 / 60;
@@ -52,7 +56,25 @@
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button === 2) swapColor();
+    if (event.button === 0) fire();
   });
+
+  function fire() {
+    if (state !== gameState.PLAYING || fireTimer > 0) return;
+    const cos = Math.cos(cannon.angle);
+    const sin = Math.sin(cannon.angle);
+    const projectile = projectilePool.pop() || {};
+    Object.assign(projectile, {
+      x: cannon.x + cos * 70,
+      y: cannon.y + sin * 70,
+      vx: cos * 600,
+      vy: sin * 600,
+      colorIndex: cannon.currentColor,
+      radius: 7
+    });
+    projectiles.push(projectile);
+    fireTimer = fireCooldown;
+  }
 
   function swapColor(index) {
     if (Number.isInteger(index) && index >= 0 && index < palette.length) {
@@ -74,10 +96,29 @@
 
   function update(dt) {
     if (state !== gameState.PLAYING) return;
+    fireTimer = Math.max(0, fireTimer - dt);
     const targetAngle = Math.atan2(pointer.y - cannon.y, pointer.x - cannon.x);
     let difference = targetAngle - cannon.angle;
     difference = Math.atan2(Math.sin(difference), Math.cos(difference));
     cannon.angle += difference * Math.min(1, dt * 14);
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const projectile = projectiles[i];
+      projectile.x += projectile.vx * dt;
+      projectile.y += projectile.vy * dt;
+      if (projectile.x < -20 || projectile.x > WIDTH + 20 || projectile.y < -20 || projectile.y > HEIGHT + 20) {
+        projectiles.splice(i, 1);
+        projectilePool.push(projectile);
+      }
+    }
+  }
+
+  function drawProjectiles() {
+    for (const projectile of projectiles) {
+      ctx.beginPath();
+      ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+      ctx.fillStyle = palette[projectile.colorIndex].color;
+      ctx.fill();
+    }
   }
 
   function drawCannon() {
@@ -125,6 +166,7 @@
     ctx.font = "600 14px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("G0109: COLOR CANNON", WIDTH / 2, 40);
+    drawProjectiles();
     drawCannon();
   }
 
