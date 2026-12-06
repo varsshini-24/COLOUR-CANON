@@ -8,13 +8,56 @@
   const ctx = canvas.getContext("2d");
   const gameState = { MENU: "MENU", PLAYING: "PLAYING", GAMEOVER: "GAMEOVER" };
   let state = gameState.MENU;
+  const pointer = { x: WIDTH / 2, y: 100 };
+  const cannon = { x: 400, y: 540, angle: -Math.PI / 2 };
   let previousTime = 0;
   let accumulator = 0;
   const fixedStep = 1 / 60;
 
+  function pointerPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = (event.clientX - rect.left) * WIDTH / rect.width;
+    pointer.y = (event.clientY - rect.top) * HEIGHT / rect.height;
+  }
+
+  canvas.addEventListener("pointermove", pointerPosition);
+
   function update(dt) {
     if (state !== gameState.PLAYING) return;
-    void dt;
+    const targetAngle = Math.atan2(pointer.y - cannon.y, pointer.x - cannon.x);
+    let difference = targetAngle - cannon.angle;
+    difference = Math.atan2(Math.sin(difference), Math.cos(difference));
+    cannon.angle += difference * Math.min(1, dt * 14);
+  }
+
+  function drawCannon() {
+    ctx.save();
+    ctx.translate(cannon.x, cannon.y);
+    ctx.rotate(cannon.angle);
+    ctx.strokeStyle = "rgba(204, 218, 255, 0.32)";
+    ctx.setLineDash([6, 8]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(360, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#34394b";
+    ctx.strokeStyle = "#77809b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-5, -12, 72, 24, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#1c2030";
+    ctx.strokeStyle = "#8891ad";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cannon.x, cannon.y, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   function render() {
@@ -24,6 +67,7 @@
     ctx.font = "600 14px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("G0109: COLOR CANNON", WIDTH / 2, 40);
+    drawCannon();
   }
 
   function frame(timestamp) {
