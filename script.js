@@ -449,12 +449,23 @@
       }
       drawShape(palette[target.colorIndex].shape, target.x, target.y, 9, palette[target.colorIndex].color);
     }
-    ctx.strokeStyle = "rgba(255, 59, 92, 0.4)";
-    ctx.lineWidth = 2;
+    const dangerPulse = 0.35 + (Math.sin(performance.now() / 180) + 1) * 0.18;
+    ctx.strokeStyle = `rgba(255, 59, 92, ${dangerPulse})`;
+    ctx.lineWidth = 2 + dangerPulse * 2;
     ctx.beginPath();
     ctx.moveTo(0, 500);
     ctx.lineTo(WIDTH, 500);
     ctx.stroke();
+    for (const target of targets) {
+      if (target.y >= 400) {
+        ctx.strokeStyle = `rgba(255, 59, 92, ${dangerPulse})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(target.x, 493);
+        ctx.lineTo(target.x, 506);
+        ctx.stroke();
+      }
+    }
   }
 
   function drawProjectiles() {
