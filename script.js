@@ -91,11 +91,15 @@
     lives = 5;
     overdrive = 0;
     shockwaveTimer = 0;
+    hitStopTimer = 0;
+    shakeTimer = 0;
+    shakeIntensity = 0;
     wave = 1;
     waveKills = 0;
     waveBannerTimer = 0;
     spawnTimer = 1.5;
     fireTimer = 0;
+    targetId = 0;
     cannon.currentColor = 0;
     cannon.nextColor = 1;
     cannon.recoil = 0;
@@ -206,30 +210,6 @@
     }
     ctx.fill();
   }
-  ctx.strokeStyle = muted ? "#737b91" : "#f4f6ff";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(644, 34);
-  ctx.lineTo(650, 34);
-  ctx.lineTo(656, 29);
-  ctx.lineTo(656, 48);
-  ctx.lineTo(650, 43);
-  ctx.lineTo(644, 43);
-  ctx.closePath();
-  ctx.stroke();
-  if (muted) {
-    ctx.beginPath();
-    ctx.moveTo(660, 32);
-    ctx.lineTo(668, 45);
-    ctx.moveTo(668, 32);
-    ctx.lineTo(660, 45);
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.arc(656, 38.5, 8, -0.8, 0.8);
-    ctx.stroke();
-  }
-
   function pointerPosition(event) {
     const rect = canvas.getBoundingClientRect();
     pointer.x = (event.clientX - rect.left) * WIDTH / rect.width;
@@ -240,7 +220,7 @@
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", (event) => {
     pointerPosition(event);
-    if (event.pointerType === "touch" && Math.hypot(pointer.x - cannon.x, pointer.y - cannon.y) < 56) {
+    if (state === gameState.PLAYING && event.pointerType === "touch" && Math.hypot(pointer.x - cannon.x, pointer.y - cannon.y) < 56) {
       swapColor();
       return;
     }
@@ -250,11 +230,6 @@
     }
     if (state === gameState.MENU && event.button === 0 && insideStartButton()) {
       state = gameState.PLAYING;
-      return;
-    }
-    if (state === gameState.GAMEOVER && (event.code === "Space" || event.code === "Enter")) {
-      event.preventDefault();
-      resetGame();
       return;
     }
     if (event.button === 2) swapColor();
@@ -325,6 +300,11 @@
       state = gameState.PLAYING;
       return;
     }
+    if (state === gameState.GAMEOVER && (event.code === "Space" || event.code === "Enter")) {
+      event.preventDefault();
+      resetGame();
+      return;
+    }
     if (event.code === "Space") {
       event.preventDefault();
       swapColor();
@@ -339,12 +319,14 @@
     if (state !== gameState.PLAYING || overdrive < 100) return;
     playTone(150, 38, 0.62, "sawtooth", 0.1);
     const counts = palette.map(() => 0);
-    for (const target of targets) counts[target.colorIndex]++;
+    for (const target of targets) {
+      if (target.type !== "splitter") counts[target.colorIndex]++;
+    }
     const commonColor = counts.indexOf(Math.max(...counts));
     if (counts[commonColor] > 0) {
       let destroyed = 0;
       for (let i = targets.length - 1; i >= 0; i--) {
-        if (targets[i].colorIndex === commonColor) {
+        if (targets[i].type !== "splitter" && targets[i].colorIndex === commonColor) {
           const target = targets[i];
           score += 100 * combo;
           targets.splice(i, 1);
@@ -428,9 +410,10 @@
         shakeTimer = 0.28;
         shakeIntensity = 7;
         resetCombo();
-        if (lives <= 0) finishGame();
       }
     }
+    if (lives <= 0 && state === gameState.PLAYING) finishGame();
+    if (state !== gameState.PLAYING) return;
     for (let pi = projectiles.length - 1; pi >= 0; pi--) {
       const projectile = projectiles[pi];
       let consumed = false;
@@ -482,7 +465,7 @@
       ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
       ctx.fillStyle = target.flash > 0 ? "#ffffff" : "#252a39";
       ctx.fill();
-      ctx.strokeStyle = palette[target.colorIndex].color;
+      ctx.strokeStyle = target.type === "splitter" ? "#aeb3c0" : palette[target.colorIndex].color;
       ctx.lineWidth = 3;
       ctx.stroke();
       if (target.shieldActive) {
@@ -646,6 +629,29 @@
       ctx.bezierCurveTo(x + 5, y - 9, x + 12, y - 1, x, y + 6);
       ctx.fillStyle = i < lives ? "#FF3B5C" : "#34394b";
       ctx.fill();
+    }
+    ctx.strokeStyle = muted ? "#737b91" : "#f4f6ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(644, 34);
+    ctx.lineTo(650, 34);
+    ctx.lineTo(656, 29);
+    ctx.lineTo(656, 48);
+    ctx.lineTo(650, 43);
+    ctx.lineTo(644, 43);
+    ctx.closePath();
+    ctx.stroke();
+    if (muted) {
+      ctx.beginPath();
+      ctx.moveTo(660, 32);
+      ctx.lineTo(668, 45);
+      ctx.moveTo(668, 32);
+      ctx.lineTo(660, 45);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(656, 38.5, 8, -0.8, 0.8);
+      ctx.stroke();
     }
   }
 
