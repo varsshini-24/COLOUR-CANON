@@ -48,6 +48,48 @@
     }
   }
 
+  function spawnTarget(x, y, speedFactor) {
+    const colorIndex = Math.floor(Math.random() * palette.length);
+    const isChameleon = wave >= 2 && Math.random() < 0.18;
+    const isShielded = wave >= 4 && Math.random() < 0.15;
+    const isSplitter = wave >= 6 && Math.random() < 0.1;
+    const alternateColor = (colorIndex + 1 + Math.floor(Math.random() * (palette.length - 1))) % palette.length;
+    targets.push({
+      id: targetId++,
+      x,
+      y,
+      radius: 19,
+      speed: 72 * Math.pow(1.06, wave - 1) * speedFactor,
+      colorIndex,
+      type: isSplitter ? "splitter" : isShielded ? "shielded" : isChameleon ? "chameleon" : "normal",
+      shieldColor: (colorIndex + 1) % palette.length,
+      shieldActive: isShielded,
+      alternateColor,
+      changeTimer: 2.5,
+      flash: 0,
+      mismatchLock: 0
+    });
+  }
+
+  function spawnFormation() {
+    const pattern = Math.random();
+    const center = 80 + Math.random() * (WIDTH - 160);
+    if (pattern < 0.2) {
+      spawnTarget(center - 26, -24, 1);
+      spawnTarget(center + 26, -24, 1);
+    } else if (pattern < 0.36) {
+      spawnTarget(center - 44, -24, 1);
+      spawnTarget(center, -58, 1);
+      spawnTarget(center + 44, -24, 1);
+    } else if (pattern < 0.45) {
+      spawnTarget(center, -24, 1.65);
+      spawnTarget(center, -92, 1.65);
+      spawnTarget(center, -160, 1.65);
+    } else {
+      spawnTarget(center, -24, 1);
+    }
+  }
+
   function drawShape(shape, x, y, radius, color) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -145,26 +187,7 @@
     waveBannerTimer = Math.max(0, waveBannerTimer - dt);
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
-      const colorIndex = Math.floor(Math.random() * palette.length);
-      const isChameleon = wave >= 2 && Math.random() < 0.18;
-      const isShielded = wave >= 4 && Math.random() < 0.15;
-      const isSplitter = wave >= 6 && Math.random() < 0.1;
-      const alternateColor = (colorIndex + 1 + Math.floor(Math.random() * (palette.length - 1))) % palette.length;
-      targets.push({
-        id: targetId++,
-        x: 50 + Math.random() * (WIDTH - 100),
-        y: -24,
-        radius: 19,
-        speed: 72 * Math.pow(1.06, wave - 1),
-        colorIndex,
-        type: isSplitter ? "splitter" : isShielded ? "shielded" : isChameleon ? "chameleon" : "normal",
-        shieldColor: (colorIndex + 1) % palette.length,
-        shieldActive: isShielded,
-        alternateColor,
-        changeTimer: 2.5,
-        flash: 0,
-        mismatchLock: 0
-      });
+      spawnFormation();
       spawnTimer = Math.max(0.45, 1.5 - (wave - 1) * 0.05);
     }
     const targetAngle = Math.atan2(pointer.y - cannon.y, pointer.x - cannon.x);
