@@ -6,7 +6,7 @@
   const HEIGHT = 600;
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
-  const gameState = { MENU: "MENU", PLAYING: "PLAYING", GAMEOVER: "GAMEOVER" };
+  const gameState = { MENU: "MENU", PLAYING: "PLAYING", PAUSED: "PAUSED", GAMEOVER: "GAMEOVER" };
   const palette = [
     { name: "Cyan", color: "#00F0FF", shape: "circle" },
     { name: "Coral", color: "#FF3B5C", shape: "triangle" },
@@ -193,6 +193,11 @@
   }
 
   window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyP" || event.code === "Escape") {
+      if (state === gameState.PLAYING) state = gameState.PAUSED;
+      else if (state === gameState.PAUSED) state = gameState.PLAYING;
+      return;
+    }
     if (state === gameState.MENU && (event.code === "Enter" || event.code === "Space")) {
       event.preventDefault();
       state = gameState.PLAYING;
@@ -505,6 +510,17 @@
       ctx.font = "800 42px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(`WAVE ${wave}`, WIDTH / 2, 316);
+    }
+    if (state === gameState.PAUSED) {
+      ctx.fillStyle = "rgba(7, 9, 15, 0.76)";
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      ctx.fillStyle = "#f4f6ff";
+      ctx.textAlign = "center";
+      ctx.font = "800 42px system-ui, sans-serif";
+      ctx.fillText("PAUSED", WIDTH / 2, 284);
+      ctx.fillStyle = "#b9c1d8";
+      ctx.font = "500 15px system-ui, sans-serif";
+      ctx.fillText("PRESS P OR ESC TO RESUME", WIDTH / 2, 322);
     }
     for (const popup of floatingTexts) {
       ctx.globalAlpha = 1 - popup.age / popup.duration;
