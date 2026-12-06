@@ -22,6 +22,7 @@
   const projectilePool = [];
   const targets = [];
   const floatingTexts = [];
+  const particles = [];
   let fireTimer = 0;
   let spawnTimer = 1.5;
   let targetId = 0;
@@ -51,6 +52,7 @@
     projectilePool.length = 0;
     targets.length = 0;
     floatingTexts.length = 0;
+    particles.length = 0;
     score = 0;
     combo = 1;
     comboStreak = 0;
@@ -113,6 +115,24 @@
 
   function addFloatingText(text, x, y, color) {
     floatingTexts.push({ text, x, y, color, age: 0, duration: 0.6 });
+  }
+
+  function burstParticles(x, y, color) {
+    const count = 12 + Math.floor(Math.random() * 5);
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 45 + Math.random() * 150;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.45 + Math.random() * 0.2,
+        maxLife: 0.65,
+        color,
+        radius: 1.5 + Math.random() * 2
+      });
+    }
   }
 
   function spawnFormation() {
@@ -202,7 +222,8 @@
       vx: cos * 600,
       vy: sin * 600,
       colorIndex: cannon.currentColor,
-      radius: combo >= 8 ? 8.75 : 7
+      radius: combo >= 8 ? 8.75 : 7,
+      trail: []
     });
     projectiles.push(projectile);
     fireTimer = fireCooldown;
@@ -262,8 +283,10 @@
     if (counts[commonColor] > 0) {
       for (let i = targets.length - 1; i >= 0; i--) {
         if (targets[i].colorIndex === commonColor) {
+          const target = targets[i];
           score += 100 * combo;
           targets.splice(i, 1);
+          burstParticles(target.x, target.y, palette[target.colorIndex].color);
           recordTargetDestroyed();
         }
       }
@@ -297,12 +320,23 @@
     cannon.angle += difference * Math.min(1, dt * 14);
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const projectile = projectiles[i];
+      projectile.trail.unshift({ x: projectile.x, y: projectile.y });
+      if (projectile.trail.length > 6) projectile.trail.pop();
       projectile.x += projectile.vx * dt;
       projectile.y += projectile.vy * dt;
       if (projectile.x < -20 || projectile.x > WIDTH + 20 || projectile.y < -20 || projectile.y > HEIGHT + 20) {
         projectiles.splice(i, 1);
         projectilePool.push(projectile);
       }
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const particle = particles[i];
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.vx *= 0.97;
+      particle.vy *= 0.97;
+      particle.life -= dt;
+      if (particle.life <= 0) particles.splice(i, 1);
     }
     for (let ti = targets.length - 1; ti >= 0; ti--) {
       const target = targets[ti];
@@ -333,6 +367,7 @@
           projectilePool.push(projectile);
           consumed = true;
           if (target.type === "splitter") {
+            burstParticles(target.x, target.y, palette[projectile.colorIndex].color);
             for (const nearby of targets) {
               if (nearby !== target && Math.hypot(nearby.x - target.x, nearby.y - target.y) <= 120) {
                 nearby.colorIndex = projectile.colorIndex;
@@ -346,6 +381,7 @@
             target.flash = 0.2;
           } else if (!target.shieldActive && projectile.colorIndex === target.colorIndex) {
             targets.splice(ti, 1);
+            burstParticles(target.x, target.y, palette[target.colorIndex].color);
             recordTargetDestroyed();
             addFloatingText(`+${100 * combo}`, target.x, target.y, palette[target.colorIndex].color);
             recordMatch();
@@ -405,11 +441,30 @@
 
   function drawProjectiles() {
     for (const projectile of projectiles) {
+      for (let i = projectile.trail.length - 1; i >= 0; i--) {
+        ctx.globalAlpha = (projectile.trail.length - i) / (projectile.trail.length + 2) * 0.24;
+        ctx.beginPath();
+        ctx.arc(projectile.trail[i].x, projectile.trail[i].y, projectile.radius * (1 - i * 0.08), 0, Math.PI * 2);
+        ctx.fillStyle = palette[projectile.colorIndex].color;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       ctx.beginPath();
       ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
       ctx.fillStyle = palette[projectile.colorIndex].color;
       ctx.fill();
     }
+  }
+
+  function drawParticles() {
+    for (const particle of particles) {
+      ctx.globalAlpha = particle.life / particle.maxLife;
+      ctx.fillStyle = particle.color;
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawCannon() {
@@ -580,6 +635,7 @@
     ctx.textAlign = "center";
     ctx.fillText("G0109: COLOR CANNON", WIDTH / 2, 40);
     drawTargets();
+    drawParticles();
     drawProjectiles();
     drawCannon();
     if (waveBannerTimer > 0) {
