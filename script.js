@@ -27,6 +27,10 @@
   let accumulator = 0;
   const fixedStep = 1 / 60;
 
+  function circlesOverlap(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y) <= a.radius + b.radius;
+  }
+
   function drawShape(shape, x, y, radius, color) {
     ctx.fillStyle = color;
     ctx.beginPath();
