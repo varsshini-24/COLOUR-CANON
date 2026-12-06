@@ -24,6 +24,8 @@
   let targetId = 0;
   let score = 0;
   let combo = 1;
+  let comboStreak = 0;
+  let maxCombo = 1;
   let lives = 5;
   let overdrive = 0;
   let shockwaveTimer = 0;
@@ -136,10 +138,23 @@
       vx: cos * 600,
       vy: sin * 600,
       colorIndex: cannon.currentColor,
-      radius: 7
+      radius: combo >= 8 ? 8.75 : 7
     });
     projectiles.push(projectile);
     fireTimer = fireCooldown;
+  }
+
+  function resetCombo() {
+    comboStreak = 0;
+    combo = 1;
+  }
+
+  function recordMatch() {
+    score += 100 * combo;
+    comboStreak++;
+    combo = Math.min(8, 1 + Math.floor(comboStreak / 5));
+    maxCombo = Math.max(maxCombo, combo);
+    overdrive = Math.min(100, overdrive + 10);
   }
 
   function swapColor(index) {
@@ -218,7 +233,7 @@
       if (target.y >= 500) {
         targets.splice(ti, 1);
         lives--;
-        combo = 1;
+        resetCombo();
         if (lives <= 0) state = gameState.GAMEOVER;
       }
     }
@@ -246,14 +261,12 @@
           } else if (!target.shieldActive && projectile.colorIndex === target.colorIndex) {
             targets.splice(ti, 1);
             recordTargetDestroyed();
-            score += 100 * combo;
-            combo++;
-            overdrive = Math.min(100, overdrive + 10);
+            recordMatch();
           } else {
             target.y -= 30;
             target.flash = 0.18;
             target.mismatchLock = 0.4;
-            combo = 1;
+            resetCombo();
           }
           break;
         }
@@ -339,6 +352,13 @@
     ctx.arc(cannon.x, cannon.y, 26, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    if (combo >= 8) {
+      ctx.beginPath();
+      ctx.arc(cannon.x, cannon.y, 34, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 214, 0, ${0.5 + Math.sin(performance.now() / 100) * 0.25})`;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
     drawShape(palette[cannon.currentColor].shape, cannon.x, cannon.y, 12, palette[cannon.currentColor].color);
     ctx.beginPath();
     ctx.arc(cannon.x - 24, cannon.y + 22, 8, 0, Math.PI * 2);
