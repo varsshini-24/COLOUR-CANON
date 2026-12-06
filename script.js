@@ -45,9 +45,37 @@
   let previousTime = 0;
   let accumulator = 0;
   const fixedStep = 1 / 60;
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  let audioContext = null;
+  let muted = false;
 
   function circlesOverlap(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y) <= a.radius + b.radius;
+  }
+
+  function playTone(startFrequency, endFrequency, duration, type, volume) {
+    if (muted || !AudioContextConstructor) return;
+    if (!audioContext) audioContext = new AudioContextConstructor();
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(startFrequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), now + duration);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration + 0.01);
+  }
+
+  function playMatchSound() {
+    const root = 350 + Math.min(combo, 8) * 35;
+    playTone(root, root * 1.35, 0.18, "sine", 0.07);
+    playTone(root * 1.25, root * 1.6, 0.22, "sine", 0.045);
+    playTone(root * 1.5, root * 1.9, 0.27, "sine", 0.03);
   }
 
   function resetGame() {
@@ -178,6 +206,29 @@
     }
     ctx.fill();
   }
+  ctx.strokeStyle = muted ? "#737b91" : "#f4f6ff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(644, 34);
+  ctx.lineTo(650, 34);
+  ctx.lineTo(656, 29);
+  ctx.lineTo(656, 48);
+  ctx.lineTo(650, 43);
+  ctx.lineTo(644, 43);
+  ctx.closePath();
+  ctx.stroke();
+  if (muted) {
+    ctx.beginPath();
+    ctx.moveTo(660, 32);
+    ctx.lineTo(668, 45);
+    ctx.moveTo(668, 32);
+    ctx.lineTo(660, 45);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(656, 38.5, 8, -0.8, 0.8);
+    ctx.stroke();
+  }
 
   function pointerPosition(event) {
     const rect = canvas.getBoundingClientRect();
@@ -230,6 +281,7 @@
     });
     projectiles.push(projectile);
     fireTimer = fireCooldown;
+    playTone(740, 220, 0.11, "square", 0.055);
     cannon.recoil = 1;
     cannon.flashTimer = 0.07;
   }
@@ -245,6 +297,7 @@
     combo = Math.min(8, 1 + Math.floor(comboStreak / 5));
     maxCombo = Math.max(maxCombo, combo);
     overdrive = Math.min(100, overdrive + 10);
+    playMatchSound();
   }
 
   function swapColor(index) {
@@ -258,6 +311,10 @@
   }
 
   window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyM") {
+      muted = !muted;
+      return;
+    }
     if (event.code === "KeyP" || event.code === "Escape") {
       if (state === gameState.PLAYING) state = gameState.PAUSED;
       else if (state === gameState.PAUSED) state = gameState.PLAYING;
@@ -280,6 +337,7 @@
 
   function fireOverdrive() {
     if (state !== gameState.PLAYING || overdrive < 100) return;
+    playTone(150, 38, 0.62, "sawtooth", 0.1);
     const counts = palette.map(() => 0);
     for (const target of targets) counts[target.colorIndex]++;
     const commonColor = counts.indexOf(Math.max(...counts));
@@ -404,6 +462,7 @@
             addFloatingText(`+${100 * combo}`, target.x, target.y, palette[target.colorIndex].color);
             recordMatch();
           } else {
+            playTone(170, 72, 0.22, "triangle", 0.08);
             addFloatingText("MISMATCH!", target.x, target.y, "#FF3B5C");
             target.y -= 30;
             target.flash = 0.18;
