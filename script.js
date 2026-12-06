@@ -381,6 +381,46 @@
     drawShape(palette[cannon.nextColor].shape, cannon.x - 24, cannon.y + 22, 4, palette[cannon.nextColor].color);
   }
 
+  function drawHud() {
+    ctx.fillStyle = "rgba(10, 12, 20, 0.88)";
+    ctx.fillRect(0, 0, WIDTH, 66);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f4f6ff";
+    ctx.font = "700 17px system-ui, sans-serif";
+    ctx.fillText(`SCORE  ${score.toLocaleString()}`, 22, 27);
+    ctx.fillStyle = combo >= 8 ? "#FFD600" : "#b9c1d8";
+    ctx.font = "600 13px system-ui, sans-serif";
+    ctx.fillText(`MULTIPLIER  x${combo}`, 22, 49);
+
+    ctx.fillStyle = "#252a39";
+    ctx.beginPath();
+    ctx.roundRect(302, 23, 196, 16, 8);
+    ctx.fill();
+    ctx.fillStyle = overdrive >= 100 ? "#FFD600" : "#B829FF";
+    ctx.beginPath();
+    ctx.roundRect(302, 23, 196 * overdrive / 100, 16, 8);
+    ctx.fill();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f4f6ff";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.fillText(overdrive >= 100 ? "PRISM READY  [E]" : "PRISM OVERDRIVE", 400, 18);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#b9c1d8";
+    ctx.font = "600 13px system-ui, sans-serif";
+    ctx.fillText("CORE", 776, 19);
+    for (let i = 0; i < 5; i++) {
+      const x = 704 + i * 18;
+      const y = 39;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 6);
+      ctx.bezierCurveTo(x - 12, y - 1, x - 5, y - 9, x, y - 3);
+      ctx.bezierCurveTo(x + 5, y - 9, x + 12, y - 1, x, y + 6);
+      ctx.fillStyle = i < lives ? "#FF3B5C" : "#34394b";
+      ctx.fill();
+    }
+  }
+
   function render() {
     ctx.fillStyle = "#12141D";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -399,6 +439,7 @@
       ctx.textAlign = "center";
       ctx.fillText(`WAVE ${wave}`, WIDTH / 2, 316);
     }
+    drawHud();
     if (shockwaveTimer > 0) {
       ctx.beginPath();
       ctx.arc(400, 400, (0.45 - shockwaveTimer) * 950, 0, Math.PI * 2);
