@@ -155,7 +155,7 @@
         x: 50 + Math.random() * (WIDTH - 100),
         y: -24,
         radius: 19,
-        speed: 72,
+        speed: 72 * Math.pow(1.06, wave - 1),
         colorIndex,
         type: isSplitter ? "splitter" : isShielded ? "shielded" : isChameleon ? "chameleon" : "normal",
         shieldColor: (colorIndex + 1) % palette.length,
@@ -165,7 +165,7 @@
         flash: 0,
         mismatchLock: 0
       });
-      spawnTimer = 1.5;
+      spawnTimer = Math.max(0.45, 1.5 - (wave - 1) * 0.05);
     }
     const targetAngle = Math.atan2(pointer.y - cannon.y, pointer.x - cannon.x);
     let difference = targetAngle - cannon.angle;
