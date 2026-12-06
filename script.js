@@ -33,6 +33,9 @@
   let lives = 5;
   let overdrive = 0;
   let shockwaveTimer = 0;
+  let hitStopTimer = 0;
+  let shakeTimer = 0;
+  let shakeIntensity = 0;
   let wave = 1;
   let bestScore = Number.isFinite(savedScore) ? savedScore : 0;
   let bestWave = Number.isFinite(savedWave) ? savedWave : 0;
@@ -281,6 +284,7 @@
     for (const target of targets) counts[target.colorIndex]++;
     const commonColor = counts.indexOf(Math.max(...counts));
     if (counts[commonColor] > 0) {
+      let destroyed = 0;
       for (let i = targets.length - 1; i >= 0; i--) {
         if (targets[i].colorIndex === commonColor) {
           const target = targets[i];
@@ -288,22 +292,32 @@
           targets.splice(i, 1);
           burstParticles(target.x, target.y, palette[target.colorIndex].color);
           recordTargetDestroyed();
+          destroyed++;
         }
       }
+      if (destroyed > 1) hitStopTimer = 0.04;
     }
     overdrive = 0;
     shockwaveTimer = 0.45;
+    shakeTimer = 0.45;
+    shakeIntensity = 9;
     addFloatingText("OVERDRIVE!", WIDTH / 2, 330, "#FFD600");
   }
 
   function update(dt) {
     if (state !== gameState.PLAYING) return;
+    if (hitStopTimer > 0) {
+      hitStopTimer = Math.max(0, hitStopTimer - dt);
+      return;
+    }
     fireTimer = Math.max(0, fireTimer - dt);
     shockwaveTimer = Math.max(0, shockwaveTimer - dt);
     waveBannerTimer = Math.max(0, waveBannerTimer - dt);
     cannon.recoil = Math.max(0, cannon.recoil - dt * 5);
     cannon.flashTimer = Math.max(0, cannon.flashTimer - dt);
     cannon.swapPulse = Math.max(0, cannon.swapPulse - dt);
+    shakeTimer = Math.max(0, shakeTimer - dt);
+    if (shakeTimer === 0) shakeIntensity = 0;
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       floatingTexts[i].age += dt;
       floatingTexts[i].y -= 35 * dt;
@@ -353,6 +367,8 @@
       if (target.y >= 500) {
         targets.splice(ti, 1);
         lives--;
+        shakeTimer = 0.28;
+        shakeIntensity = 7;
         resetCombo();
         if (lives <= 0) finishGame();
       }
@@ -379,6 +395,8 @@
           } else if (target.shieldActive && projectile.colorIndex === target.shieldColor) {
             target.shieldActive = false;
             target.flash = 0.2;
+            shakeTimer = 0.16;
+            shakeIntensity = 3;
           } else if (!target.shieldActive && projectile.colorIndex === target.colorIndex) {
             targets.splice(ti, 1);
             burstParticles(target.x, target.y, palette[target.colorIndex].color);
@@ -630,6 +648,10 @@
     }
     ctx.fillStyle = "#12141D";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.save();
+    if (shakeTimer > 0) {
+      ctx.translate((Math.random() - 0.5) * shakeIntensity, (Math.random() - 0.5) * shakeIntensity);
+    }
     ctx.fillStyle = "#8790a8";
     ctx.font = "600 14px system-ui, sans-serif";
     ctx.textAlign = "center";
@@ -667,6 +689,7 @@
     ctx.globalAlpha = 1;
     drawHud();
     if (state === gameState.GAMEOVER) drawGameOver();
+    ctx.restore();
     if (shockwaveTimer > 0) {
       ctx.beginPath();
       ctx.arc(400, 400, (0.45 - shockwaveTimer) * 950, 0, Math.PI * 2);
