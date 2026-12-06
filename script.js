@@ -163,6 +163,10 @@
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", (event) => {
     pointerPosition(event);
+    if (event.pointerType === "touch" && Math.hypot(pointer.x - cannon.x, pointer.y - cannon.y) < 56) {
+      swapColor();
+      return;
+    }
     if (state === gameState.GAMEOVER && event.button === 0 && pointer.x >= 290 && pointer.x <= 510 && pointer.y >= 420 && pointer.y <= 474) {
       resetGame();
       return;
