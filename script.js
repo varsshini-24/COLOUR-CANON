@@ -25,6 +25,8 @@
   let score = 0;
   let combo = 1;
   let lives = 5;
+  let overdrive = 0;
+  let shockwaveTimer = 0;
   const fireCooldown = 0.18;
   let previousTime = 0;
   let accumulator = 0;
@@ -101,12 +103,32 @@
       swapColor();
     } else if (/^[1-4]$/.test(event.key)) {
       swapColor(Number(event.key) - 1);
+    } else if (event.code === "KeyE" || event.shiftKey) {
+      fireOverdrive();
     }
   });
+
+  function fireOverdrive() {
+    if (state !== gameState.PLAYING || overdrive < 100) return;
+    const counts = palette.map(() => 0);
+    for (const target of targets) counts[target.colorIndex]++;
+    const commonColor = counts.indexOf(Math.max(...counts));
+    if (counts[commonColor] > 0) {
+      for (let i = targets.length - 1; i >= 0; i--) {
+        if (targets[i].colorIndex === commonColor) {
+          score += 100 * combo;
+          targets.splice(i, 1);
+        }
+      }
+    }
+    overdrive = 0;
+    shockwaveTimer = 0.45;
+  }
 
   function update(dt) {
     if (state !== gameState.PLAYING) return;
     fireTimer = Math.max(0, fireTimer - dt);
+    shockwaveTimer = Math.max(0, shockwaveTimer - dt);
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       const colorIndex = Math.floor(Math.random() * palette.length);
@@ -160,6 +182,7 @@
             targets.splice(ti, 1);
             score += 100 * combo;
             combo++;
+            overdrive = Math.min(100, overdrive + 10);
           } else {
             target.y -= 30;
             target.flash = 0.18;
@@ -249,6 +272,13 @@
     drawTargets();
     drawProjectiles();
     drawCannon();
+    if (shockwaveTimer > 0) {
+      ctx.beginPath();
+      ctx.arc(400, 400, (0.45 - shockwaveTimer) * 950, 0, Math.PI * 2);
+      ctx.strokeStyle = `hsla(${(0.45 - shockwaveTimer) * 800}, 100%, 70%, ${shockwaveTimer / 0.45})`;
+      ctx.lineWidth = 12;
+      ctx.stroke();
+    }
   }
 
   function frame(timestamp) {
