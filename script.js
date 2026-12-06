@@ -7,12 +7,40 @@
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
   const gameState = { MENU: "MENU", PLAYING: "PLAYING", GAMEOVER: "GAMEOVER" };
+  const palette = [
+    { name: "Cyan", color: "#00F0FF", shape: "circle" },
+    { name: "Coral", color: "#FF3B5C", shape: "triangle" },
+    { name: "Yellow", color: "#FFD600", shape: "square" },
+    { name: "Violet", color: "#B829FF", shape: "diamond" }
+  ];
   let state = gameState.MENU;
   const pointer = { x: WIDTH / 2, y: 100 };
   const cannon = { x: 400, y: 540, angle: -Math.PI / 2 };
   let previousTime = 0;
   let accumulator = 0;
   const fixedStep = 1 / 60;
+
+  function drawShape(shape, x, y, radius, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (shape === "circle") {
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+    } else if (shape === "triangle") {
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius * 0.9, y + radius * 0.75);
+      ctx.lineTo(x - radius * 0.9, y + radius * 0.75);
+      ctx.closePath();
+    } else if (shape === "square") {
+      ctx.rect(x - radius * 0.75, y - radius * 0.75, radius * 1.5, radius * 1.5);
+    } else {
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius, y);
+      ctx.lineTo(x, y + radius);
+      ctx.lineTo(x - radius, y);
+      ctx.closePath();
+    }
+    ctx.fill();
+  }
 
   function pointerPosition(event) {
     const rect = canvas.getBoundingClientRect();
