@@ -15,7 +15,7 @@
   ];
   let state = gameState.MENU;
   const pointer = { x: WIDTH / 2, y: 100 };
-  const cannon = { x: 400, y: 540, angle: -Math.PI / 2, currentColor: 0, nextColor: 1 };
+  const cannon = { x: 400, y: 540, angle: -Math.PI / 2, currentColor: 0, nextColor: 1, recoil: 0, flashTimer: 0, swapPulse: 0 };
   const savedScore = Number(localStorage.getItem("colorCannon.bestScore"));
   const savedWave = Number(localStorage.getItem("colorCannon.bestWave"));
   const projectiles = [];
@@ -65,6 +65,9 @@
     fireTimer = 0;
     cannon.currentColor = 0;
     cannon.nextColor = 1;
+    cannon.recoil = 0;
+    cannon.flashTimer = 0;
+    cannon.swapPulse = 0;
     state = gameState.PLAYING;
   }
 
@@ -203,6 +206,8 @@
     });
     projectiles.push(projectile);
     fireTimer = fireCooldown;
+    cannon.recoil = 1;
+    cannon.flashTimer = 0.07;
   }
 
   function resetCombo() {
@@ -225,6 +230,7 @@
     } else {
       [cannon.currentColor, cannon.nextColor] = [cannon.nextColor, cannon.currentColor];
     }
+    cannon.swapPulse = 0.22;
   }
 
   window.addEventListener("keydown", (event) => {
@@ -272,6 +278,9 @@
     fireTimer = Math.max(0, fireTimer - dt);
     shockwaveTimer = Math.max(0, shockwaveTimer - dt);
     waveBannerTimer = Math.max(0, waveBannerTimer - dt);
+    cannon.recoil = Math.max(0, cannon.recoil - dt * 5);
+    cannon.flashTimer = Math.max(0, cannon.flashTimer - dt);
+    cannon.swapPulse = Math.max(0, cannon.swapPulse - dt);
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       floatingTexts[i].age += dt;
       floatingTexts[i].y -= 35 * dt;
@@ -407,6 +416,7 @@
     ctx.save();
     ctx.translate(cannon.x, cannon.y);
     ctx.rotate(cannon.angle);
+    ctx.translate(-cannon.recoil * 8, 0);
     ctx.strokeStyle = "rgba(204, 218, 255, 0.32)";
     ctx.setLineDash([6, 8]);
     ctx.lineWidth = 1;
@@ -422,13 +432,21 @@
     ctx.roundRect(-5, -12, 72, 24, 8);
     ctx.fill();
     ctx.stroke();
+    if (cannon.flashTimer > 0) {
+      ctx.beginPath();
+      ctx.arc(69, 0, 7 + cannon.flashTimer * 80, 0, Math.PI * 2);
+      ctx.fillStyle = palette[cannon.currentColor].color;
+      ctx.globalAlpha = cannon.flashTimer / 0.07;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
 
     ctx.fillStyle = "#1c2030";
     ctx.strokeStyle = "#8891ad";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(cannon.x, cannon.y, 26, 0, Math.PI * 2);
+    ctx.arc(cannon.x, cannon.y, 26 + cannon.swapPulse * 14, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     if (combo >= 8) {
