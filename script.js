@@ -21,6 +21,7 @@
   const projectiles = [];
   const projectilePool = [];
   const targets = [];
+  const floatingTexts = [];
   let fireTimer = 0;
   let spawnTimer = 1.5;
   let targetId = 0;
@@ -83,6 +84,10 @@
       flash: 0,
       mismatchLock: 0
     });
+  }
+
+  function addFloatingText(text, x, y, color) {
+    floatingTexts.push({ text, x, y, color, age: 0, duration: 0.6 });
   }
 
   function spawnFormation() {
@@ -205,6 +210,7 @@
     }
     overdrive = 0;
     shockwaveTimer = 0.45;
+    addFloatingText("OVERDRIVE!", WIDTH / 2, 330, "#FFD600");
   }
 
   function update(dt) {
@@ -212,6 +218,11 @@
     fireTimer = Math.max(0, fireTimer - dt);
     shockwaveTimer = Math.max(0, shockwaveTimer - dt);
     waveBannerTimer = Math.max(0, waveBannerTimer - dt);
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].age += dt;
+      floatingTexts[i].y -= 35 * dt;
+      if (floatingTexts[i].age >= floatingTexts[i].duration) floatingTexts.splice(i, 1);
+    }
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnFormation();
@@ -273,8 +284,10 @@
           } else if (!target.shieldActive && projectile.colorIndex === target.colorIndex) {
             targets.splice(ti, 1);
             recordTargetDestroyed();
+            addFloatingText(`+${100 * combo}`, target.x, target.y, palette[target.colorIndex].color);
             recordMatch();
           } else {
+            addFloatingText("MISMATCH!", target.x, target.y, "#FF3B5C");
             target.y -= 30;
             target.flash = 0.18;
             target.mismatchLock = 0.4;
@@ -439,6 +452,14 @@
       ctx.textAlign = "center";
       ctx.fillText(`WAVE ${wave}`, WIDTH / 2, 316);
     }
+    for (const popup of floatingTexts) {
+      ctx.globalAlpha = 1 - popup.age / popup.duration;
+      ctx.fillStyle = popup.color;
+      ctx.font = "700 15px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(popup.text, popup.x, popup.y);
+    }
+    ctx.globalAlpha = 1;
     drawHud();
     if (shockwaveTimer > 0) {
       ctx.beginPath();
