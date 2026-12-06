@@ -28,6 +28,8 @@
   let overdrive = 0;
   let shockwaveTimer = 0;
   let wave = 1;
+  let waveKills = 0;
+  let waveBannerTimer = 0;
   const fireCooldown = 0.18;
   let previousTime = 0;
   let accumulator = 0;
@@ -35,6 +37,15 @@
 
   function circlesOverlap(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y) <= a.radius + b.radius;
+  }
+
+  function recordTargetDestroyed() {
+    waveKills++;
+    if (waveKills >= 15) {
+      waveKills -= 15;
+      wave++;
+      waveBannerTimer = 2.2;
+    }
   }
 
   function drawShape(shape, x, y, radius, color) {
@@ -119,6 +130,7 @@
         if (targets[i].colorIndex === commonColor) {
           score += 100 * combo;
           targets.splice(i, 1);
+          recordTargetDestroyed();
         }
       }
     }
@@ -130,6 +142,7 @@
     if (state !== gameState.PLAYING) return;
     fireTimer = Math.max(0, fireTimer - dt);
     shockwaveTimer = Math.max(0, shockwaveTimer - dt);
+    waveBannerTimer = Math.max(0, waveBannerTimer - dt);
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       const colorIndex = Math.floor(Math.random() * palette.length);
@@ -203,11 +216,13 @@
               }
             }
             targets.splice(ti, 1);
+            recordTargetDestroyed();
           } else if (target.shieldActive && projectile.colorIndex === target.shieldColor) {
             target.shieldActive = false;
             target.flash = 0.2;
           } else if (!target.shieldActive && projectile.colorIndex === target.colorIndex) {
             targets.splice(ti, 1);
+            recordTargetDestroyed();
             score += 100 * combo;
             combo++;
             overdrive = Math.min(100, overdrive + 10);
@@ -321,6 +336,14 @@
     drawTargets();
     drawProjectiles();
     drawCannon();
+    if (waveBannerTimer > 0) {
+      ctx.fillStyle = `rgba(10, 12, 20, ${Math.min(0.82, waveBannerTimer)})`;
+      ctx.fillRect(0, 248, WIDTH, 104);
+      ctx.fillStyle = "#f4f6ff";
+      ctx.font = "800 42px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`WAVE ${wave}`, WIDTH / 2, 316);
+    }
     if (shockwaveTimer > 0) {
       ctx.beginPath();
       ctx.arc(400, 400, (0.45 - shockwaveTimer) * 950, 0, Math.PI * 2);
