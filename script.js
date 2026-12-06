@@ -140,9 +140,18 @@
   canvas.addEventListener("pointermove", pointerPosition);
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", (event) => {
+    pointerPosition(event);
+    if (state === gameState.MENU && event.button === 0 && insideStartButton()) {
+      state = gameState.PLAYING;
+      return;
+    }
     if (event.button === 2) swapColor();
     if (event.button === 0) fire();
   });
+
+  function insideStartButton() {
+    return pointer.x >= 290 && pointer.x <= 510 && pointer.y >= 390 && pointer.y <= 444;
+  }
 
   function fire() {
     if (state !== gameState.PLAYING || fireTimer > 0) return;
@@ -184,6 +193,11 @@
   }
 
   window.addEventListener("keydown", (event) => {
+    if (state === gameState.MENU && (event.code === "Enter" || event.code === "Space")) {
+      event.preventDefault();
+      state = gameState.PLAYING;
+      return;
+    }
     if (event.code === "Space") {
       event.preventDefault();
       swapColor();
@@ -434,7 +448,47 @@
     }
   }
 
+  function drawMenu() {
+    ctx.fillStyle = "#12141D";
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f4f6ff";
+    ctx.font = "800 38px system-ui, sans-serif";
+    ctx.fillText("G0109: COLOR CANNON", WIDTH / 2, 112);
+    ctx.fillStyle = "#9ca5bd";
+    ctx.font = "500 15px system-ui, sans-serif";
+    ctx.fillText("MATCH THE COLOR. DEFEND THE CORE.", WIDTH / 2, 145);
+    const labels = ["CIRCLE", "TRIANGLE", "SQUARE", "DIAMOND"];
+    for (let i = 0; i < palette.length; i++) {
+      const x = 170 + i * 155;
+      drawShape(palette[i].shape, x, 220, 18, palette[i].color);
+      ctx.fillStyle = "#d7dced";
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillText(`${palette[i].name.toUpperCase()} · ${labels[i]}`, x, 254);
+    }
+    ctx.fillStyle = "#9ca5bd";
+    ctx.font = "500 14px system-ui, sans-serif";
+    ctx.fillText("AIM + FIRE: MOUSE / TOUCH     SWAP: SPACE / RIGHT CLICK / 1–4", WIDTH / 2, 306);
+    ctx.fillText("PRISM: E / SHIFT     PAUSE: P / ESC     MUTE: M", WIDTH / 2, 331);
+    ctx.fillStyle = "#b9c1d8";
+    ctx.fillText(`BEST SCORE  ${bestScore.toLocaleString()}     BEST WAVE  ${bestWave}`, WIDTH / 2, 366);
+    ctx.fillStyle = "#00F0FF";
+    ctx.beginPath();
+    ctx.roundRect(290, 390, 220, 54, 14);
+    ctx.fill();
+    ctx.fillStyle = "#12141D";
+    ctx.font = "800 16px system-ui, sans-serif";
+    ctx.fillText("START GAME", WIDTH / 2, 423);
+    ctx.fillStyle = "#818aa2";
+    ctx.font = "500 12px system-ui, sans-serif";
+    ctx.fillText("PRESS ENTER TO BEGIN", WIDTH / 2, 481);
+  }
+
   function render() {
+    if (state === gameState.MENU) {
+      drawMenu();
+      return;
+    }
     ctx.fillStyle = "#12141D";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = "#8790a8";
