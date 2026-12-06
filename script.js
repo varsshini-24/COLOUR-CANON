@@ -18,7 +18,10 @@
   const cannon = { x: 400, y: 540, angle: -Math.PI / 2, currentColor: 0, nextColor: 1 };
   const projectiles = [];
   const projectilePool = [];
+  const targets = [];
   let fireTimer = 0;
+  let spawnTimer = 1.5;
+  let targetId = 0;
   const fireCooldown = 0.18;
   let previousTime = 0;
   let accumulator = 0;
@@ -97,6 +100,19 @@
   function update(dt) {
     if (state !== gameState.PLAYING) return;
     fireTimer = Math.max(0, fireTimer - dt);
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      const colorIndex = Math.floor(Math.random() * palette.length);
+      targets.push({
+        id: targetId++,
+        x: 50 + Math.random() * (WIDTH - 100),
+        y: -24,
+        radius: 19,
+        speed: 72,
+        colorIndex
+      });
+      spawnTimer = 1.5;
+    }
     const targetAngle = Math.atan2(pointer.y - cannon.y, pointer.x - cannon.x);
     let difference = targetAngle - cannon.angle;
     difference = Math.atan2(Math.sin(difference), Math.cos(difference));
@@ -110,6 +126,26 @@
         projectilePool.push(projectile);
       }
     }
+    for (const target of targets) target.y += target.speed * dt;
+  }
+
+  function drawTargets() {
+    for (const target of targets) {
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#252a39";
+      ctx.fill();
+      ctx.strokeStyle = palette[target.colorIndex].color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      drawShape(palette[target.colorIndex].shape, target.x, target.y, 9, palette[target.colorIndex].color);
+    }
+    ctx.strokeStyle = "rgba(255, 59, 92, 0.4)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 500);
+    ctx.lineTo(WIDTH, 500);
+    ctx.stroke();
   }
 
   function drawProjectiles() {
@@ -166,6 +202,7 @@
     ctx.font = "600 14px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("G0109: COLOR CANNON", WIDTH / 2, 40);
+    drawTargets();
     drawProjectiles();
     drawCannon();
   }
