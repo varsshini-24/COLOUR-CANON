@@ -27,6 +27,7 @@
   let lives = 5;
   let overdrive = 0;
   let shockwaveTimer = 0;
+  let wave = 1;
   const fireCooldown = 0.18;
   let previousTime = 0;
   let accumulator = 0;
@@ -132,6 +133,8 @@
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       const colorIndex = Math.floor(Math.random() * palette.length);
+      const isChameleon = wave >= 2 && Math.random() < 0.18;
+      const alternateColor = (colorIndex + 1 + Math.floor(Math.random() * (palette.length - 1))) % palette.length;
       targets.push({
         id: targetId++,
         x: 50 + Math.random() * (WIDTH - 100),
@@ -139,6 +142,9 @@
         radius: 19,
         speed: 72,
         colorIndex,
+        type: isChameleon ? "chameleon" : "normal",
+        alternateColor,
+        changeTimer: 2.5,
         flash: 0,
         mismatchLock: 0
       });
@@ -162,6 +168,13 @@
       target.y += target.speed * dt;
       target.flash = Math.max(0, target.flash - dt);
       target.mismatchLock = Math.max(0, target.mismatchLock - dt);
+      if (target.type === "chameleon") {
+        target.changeTimer -= dt;
+        if (target.changeTimer <= 0) {
+          [target.colorIndex, target.alternateColor] = [target.alternateColor, target.colorIndex];
+          target.changeTimer = 2.5;
+        }
+      }
       if (target.y >= 500) {
         targets.splice(ti, 1);
         lives--;
@@ -205,6 +218,13 @@
       ctx.strokeStyle = palette[target.colorIndex].color;
       ctx.lineWidth = 3;
       ctx.stroke();
+      if (target.type === "chameleon") {
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.radius + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * target.changeTimer / 2.5);
+        ctx.strokeStyle = "#f4f6ff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       drawShape(palette[target.colorIndex].shape, target.x, target.y, 9, palette[target.colorIndex].color);
     }
     ctx.strokeStyle = "rgba(255, 59, 92, 0.4)";
