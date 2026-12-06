@@ -16,6 +16,8 @@
   let state = gameState.MENU;
   const pointer = { x: WIDTH / 2, y: 100 };
   const cannon = { x: 400, y: 540, angle: -Math.PI / 2, currentColor: 0, nextColor: 1 };
+  const savedScore = Number(localStorage.getItem("colorCannon.bestScore"));
+  const savedWave = Number(localStorage.getItem("colorCannon.bestWave"));
   const projectiles = [];
   const projectilePool = [];
   const targets = [];
@@ -30,6 +32,8 @@
   let overdrive = 0;
   let shockwaveTimer = 0;
   let wave = 1;
+  let bestScore = Number.isFinite(savedScore) ? savedScore : 0;
+  let bestWave = Number.isFinite(savedWave) ? savedWave : 0;
   let waveKills = 0;
   let waveBannerTimer = 0;
   const fireCooldown = 0.18;
@@ -48,6 +52,14 @@
       wave++;
       waveBannerTimer = 2.2;
     }
+  }
+
+  function finishGame() {
+    state = gameState.GAMEOVER;
+    bestScore = Math.max(bestScore, score);
+    bestWave = Math.max(bestWave, wave);
+    localStorage.setItem("colorCannon.bestScore", String(bestScore));
+    localStorage.setItem("colorCannon.bestWave", String(bestWave));
   }
 
   function spawnTarget(x, y, speedFactor) {
@@ -234,7 +246,7 @@
         targets.splice(ti, 1);
         lives--;
         resetCombo();
-        if (lives <= 0) state = gameState.GAMEOVER;
+        if (lives <= 0) finishGame();
       }
     }
     for (let pi = projectiles.length - 1; pi >= 0; pi--) {
